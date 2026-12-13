@@ -1,15 +1,14 @@
 output "environment" {
-  value = terraform.workspace
+  description = "Active Terraform Workspace Environment"
+  value       = terraform.workspace
 }
 
 output "s3_bucket_name" {
-  value = aws_s3_bucket.site_bucket.id
+  description = "S3 Bucket Name for GitHub Actions Sync"
+  value       = aws_s3_bucket.site_bucket.id
 }
 
-output "cloudfront_distribution_id" {
-  value = aws_cloudfront_distribution.cdn.id
-}
-
-output "cloudfront_domain_url" {
-  value = "https://${aws_cloudfront_distribution.cdn.domain_name}"
+output "live_website_url" {
+  description = "Live S3 Static Website Endpoint URL"
+  value       = "http://${aws_s3_bucket_website_configuration.site_website.website_endpoint}"
 }
