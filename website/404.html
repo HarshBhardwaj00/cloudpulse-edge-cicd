@@ -44,14 +44,14 @@
       <div class="error-code">404</div>
       <h1 id="error-heading" class="error-title">404 — Edge Route Not Found</h1>
       <p class="error-desc">
-        The requested object could not be resolved at the CloudFront edge cache or private S3 origin.
+        The requested object could not be resolved at the S3 Static Website origin (<code>ap-south-1</code>).
       </p>
 
       <div class="error-diag">
         <span><strong>Requested Path:</strong> <span id="error-path">/unknown</span></span>
         <span><strong>Environment:</strong> <span id="error-env">LOCAL</span></span>
         <span><strong>Release SHA:</strong> <span id="error-sha">dev-local-001</span></span>
-        <span><strong>Origin Response:</strong> CloudFront Custom Error Handler (403/404 → /404.html)</span>
+        <span><strong>Origin Response:</strong> S3 Static Website Custom Error Document (404 → /404.html)</span>
       </div>
 
       <a href="/index.html" class="btn-primary">

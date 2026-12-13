@@ -78,8 +78,8 @@ resource "aws_s3_bucket_lifecycle_configuration" "site_lifecycle" {
 # 2. Least-Privilege Read-Only Bucket Policy (Only s3:GetObject allowed)
 data "aws_iam_policy_document" "public_read_only" {
   statement {
-    sid       = "PublicReadGetObjectOnly"
-    effect    = "Allow"
+    sid    = "PublicReadGetObjectOnly"
+    effect = "Allow"
     principals {
       type        = "*"
       identifiers = ["*"]
@@ -100,14 +100,14 @@ resource "aws_s3_bucket_policy" "site_policy" {
 resource "aws_cloudwatch_metric_alarm" "s3_5xx_alarm" {
   provider            = aws.mumbai
   alarm_name          = "${local.name_prefix}-origin-health-alarm"
-  comparison_operator = "GreaterThanThreshold"
+  comparison_operator = "GreaterThanOrEqualToThreshold"
   evaluation_periods  = 1
-  metric_name         = "5xxErrorRate"
+  metric_name         = "5xxErrors"
   namespace           = "AWS/S3"
   period              = 300
-  statistic           = "Average"
-  threshold           = 5.0
-  alarm_description   = "Triggers if S3 5xx error rate exceeds 5% in ${local.env}"
+  statistic           = "Sum"
+  threshold           = 1
+  alarm_description   = "Triggers if S3 5xxErrors >= 1 within 5 minutes in ${local.env}"
   treat_missing_data  = "notBreaching"
 
   dimensions = {

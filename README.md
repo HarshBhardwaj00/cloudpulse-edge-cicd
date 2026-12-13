@@ -40,7 +40,7 @@ flowchart LR
         IAM_Role -- "S3 Sync + config.js Inject" --> S3_Dev[("S3 Static Website (DEV)\ncloudpulse-edge-dev-838e4e2e")]
         IAM_Role -- "S3 Sync + config.js Inject" --> S3_Prod[("S3 Static Website (PROD)\ncloudpulse-edge-prod-38659e0d")]
 
-        S3_Dev & S3_Prod --> CW["CloudWatch 5xxErrorRate Alarm\n(> 5% threshold)"] --> SNS["AWS SNS Topic\n(CloudPulse-Alerts)"]
+        S3_Dev & S3_Prod --> CW["CloudWatch 5xxErrors Alarm\n(>= 1 error in 5m)"] --> SNS["AWS SNS Topic\n(CloudPulse-Alerts)"]
     end
 
     S3_Dev -- "HTTP (s3:GetObject Only)" --> Users(("End Users / Evaluators"))
@@ -99,7 +99,7 @@ terraform apply -var="sns_topic_arn=<YOUR_CLOUDPULSE_ALERTS_SNS_ARN>"
 
 ## 📊 Monitoring, Reliability & Cost Hygiene
 
-* **Proactive 5xx Alerting:** S3 Request Metrics (`EntireBucket`) feed into a **CloudWatch Metric Alarm** (`5xxErrorRate > 5%` over a 5-minute period) wired to the **`CloudPulse-Alerts`** AWS SNS topic for email notifications.
+* **Proactive 5xx Alerting:** S3 Request Metrics (`EntireBucket`) feed into a **CloudWatch Metric Alarm** (`5xxErrors >= 1` over a 5-minute period) wired to the **`CloudPulse-Alerts`** AWS SNS topic for email notifications.
 * **Custom Error Handling:** S3 Static Website Hosting routes missing paths to the matching dark-mode `404.html` error page.
 * **Cost & Resource Hygiene:**
   * S3 Lifecycle policies abort incomplete multipart uploads after `1 day` and expire noncurrent object versions after `7 days`.

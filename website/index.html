@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CloudPulse — Edge Release &amp; Telemetry Control Plane</title>
-  <meta name="description" content="CloudPulse Edge Release & Telemetry Control Plane — Zero-Trust AWS S3 + CloudFront OAC edge delivery platform." />
+  <meta name="description" content="CloudPulse Edge Release & Telemetry Control Plane — AWS S3 Static Website Hosting (ap-south-1) with keyless GitHub OIDC CI/CD and CloudFront OAC upgrade readiness." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -51,13 +51,13 @@
     <!-- Hero Header -->
     <section class="glass-card hero" aria-labelledby="hero-heading">
       <div class="hero-eyebrow">
-        <span>CloudFront Edge Distribution</span>
+        <span>S3 Static Website (Plan B · ap-south-1)</span>
         <span aria-hidden="true">/</span>
         <span id="hero-config-source">window.APP_CONFIG</span>
       </div>
       <h1 id="hero-heading" class="hero-title">CloudPulse Edge Control Plane</h1>
       <p class="hero-subtitle">
-        Zero-trust static edge delivery powered by private Amazon S3 origins, CloudFront Origin Access Control (OAC), keyless GitHub Actions OIDC pipelines, and multi-environment Terraform workspaces.
+        Multi-environment release &amp; telemetry platform powered by Amazon S3 Static Website Hosting (<code>ap-south-1</code>), keyless GitHub Actions OIDC pipelines, Terraform workspaces, and CloudWatch + SNS alerting — with a CloudFront OAC upgrade path ready.
       </p>
 
       <div class="meta-grid" aria-label="Live deployment metadata">
@@ -136,13 +136,13 @@
             </div>
             <span class="posture-status">ENFORCED</span>
           </div>
-          <h3 class="posture-title">Zero-Trust Origin</h3>
+          <h3 class="posture-title">Least-Privilege Origin</h3>
           <p class="posture-body">
-            S3 Private Bucket + CloudFront Origin Access Control (OAC) — Direct S3 access blocked.
+            S3 Static Website (Plan B) enforces <code>s3:GetObject</code>-only policy &amp; blocked public ACLs; OAC ready.
           </p>
           <div class="posture-footer">
-            <span>S3 BPA + SigV4 OAC</span>
-            <span>Public: 0%</span>
+            <span>S3 BPA + GetObject Only</span>
+            <span>ACLs: Blocked</span>
           </div>
         </article>
 
@@ -178,11 +178,11 @@
           </div>
           <h3 class="posture-title">Multi-Env Isolation</h3>
           <p class="posture-body">
-            Terraform Workspaces (<code>dev</code> &amp; <code>prod</code>) with automated cache invalidation.
+            Terraform Workspaces (<code>dev</code> &amp; <code>prod</code>) with cache-aware S3 asset syncing.
           </p>
           <div class="posture-footer">
             <span>State Segregated</span>
-            <span>CF Invalidation</span>
+            <span>Cache-Aware Sync</span>
           </div>
         </article>
 
@@ -198,10 +198,10 @@
           </div>
           <h3 class="posture-title">Edge Observability</h3>
           <p class="posture-body">
-            CloudWatch Alarms + SNS Alerting + Security Response Headers.
+            CloudWatch <code>5xxErrors</code> Alarm + SNS Alerting + S3 Versioning &amp; Lifecycle Hygiene.
           </p>
           <div class="posture-footer">
-            <span>HSTS / CSP / XFO</span>
+            <span>CW 5xx + Versioning</span>
             <span>SNS Alerts</span>
           </div>
         </article>
@@ -238,19 +238,19 @@
           <div class="probe-metric-val">
             <span id="probe-cache-chip" class="status-chip idle">STANDBY</span>
           </div>
-          <div id="probe-cache-sub" class="probe-metric-sub">CloudFront X-Cache check</div>
+          <div id="probe-cache-sub" class="probe-metric-sub">Browser / S3 Cache-Control check</div>
         </div>
 
         <div class="probe-metric">
           <div class="probe-metric-label">Transport Protocol</div>
-          <div id="probe-protocol" class="probe-metric-val">HTTP/3</div>
-          <div id="probe-protocol-sub" class="probe-metric-sub">QUIC / ALPN ready</div>
+          <div id="probe-protocol" class="probe-metric-val">HTTP/1.1</div>
+          <div id="probe-protocol-sub" class="probe-metric-sub">S3 active · CF HTTP/3 ready</div>
         </div>
 
         <div class="probe-metric">
-          <div class="probe-metric-label">TLS Security</div>
-          <div id="probe-tls" class="probe-metric-val">TLS 1.3</div>
-          <div id="probe-tls-sub" class="probe-metric-sub">Forward secrecy verified</div>
+          <div class="probe-metric-label">Transport Security</div>
+          <div id="probe-tls" class="probe-metric-val">S3 HTTP</div>
+          <div id="probe-tls-sub" class="probe-metric-sub">Plan B active · CF TLS 1.3 ready</div>
         </div>
       </div>
 
@@ -270,7 +270,7 @@
       <div class="section-header">
         <div>
           <h2 id="pipeline-heading" class="section-title">Release Pipeline Visualizer</h2>
-          <p class="section-desc">Automated immutable deployment lifecycle from commit to global CloudFront edge PoPs.</p>
+          <p class="section-desc">Automated immutable deployment lifecycle from commit to AWS S3 Static Website (<code>ap-south-1</code>).</p>
         </div>
         <span id="pipeline-ref-tag" class="section-tag">SHA: dev-local-001</span>
       </div>
@@ -312,7 +312,7 @@
             </span>
           </div>
           <div class="stage-name">S3 Sync</div>
-          <div class="stage-detail">Static assets &amp; runtime config.js synced to private origin.</div>
+          <div class="stage-detail">Assets synced with immutable TTL; entry docs set to no-cache.</div>
         </div>
 
         <div class="pipeline-stage" role="listitem">
@@ -324,8 +324,8 @@
               </svg>
             </span>
           </div>
-          <div class="stage-name">CF Invalidation</div>
-          <div class="stage-detail">Edge cache invalidated (/*) across CloudFront PoPs.</div>
+          <div class="stage-name">Smoke Check</div>
+          <div class="stage-detail">Live S3 endpoint &amp; config.js verified via HTTP 200 check.</div>
         </div>
 
         <div class="pipeline-stage" role="listitem">

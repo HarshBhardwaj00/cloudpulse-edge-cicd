@@ -19,15 +19,15 @@
     PROD: {
       accent: "#10B981",
       rgb: "16, 185, 129",
-      label: "PRODUCTION EDGE // LIVE",
-      desc: "Live production CloudFront edge",
+      label: "PRODUCTION // LIVE (S3 PLAN B)",
+      desc: "Live production S3 static website (ap-south-1)",
       icon: ICONS.shield
     },
     DEV: {
       accent: "#F59E0B",
       rgb: "245, 158, 11",
       label: "STAGING / DEV // PREVIEW",
-      desc: "Pre-release validation workspace",
+      desc: "Pre-release validation S3 website (ap-south-1)",
       icon: ICONS.flask
     },
     DEFAULT: {
@@ -265,27 +265,25 @@
       cacheChipEl.textContent = cacheLabel;
       cacheSubEl.textContent = cacheDetail;
 
-      // HTTP/3 status
+      // Transport protocol status
       if (nextHopProto === "h3" || nextHopProto.startsWith("h3-")) {
         protocolEl.textContent = "HTTP/3 (QUIC)";
         protocolSubEl.textContent = `Negotiated via ${nextHopProto}`;
       } else if (nextHopProto === "h2") {
-        protocolEl.textContent = "HTTP/2 + HTTP/3";
-        protocolSubEl.textContent = "Edge supports h3 / ALPN h2 active";
+        protocolEl.textContent = "HTTP/2";
+        protocolSubEl.textContent = "Negotiated via ALPN h2 (CF HTTP/3 ready)";
       } else {
-        protocolEl.textContent = "HTTP/3 Ready";
-        protocolSubEl.textContent = nextHopProto
-          ? `Local transport: ${nextHopProto} (Edge: h3)`
-          : "CloudFront QUIC / HTTP/3 enabled";
+        protocolEl.textContent = nextHopProto ? nextHopProto.toUpperCase() : "HTTP/1.1";
+        protocolSubEl.textContent = "S3 Website active · CloudFront HTTP/3 ready";
       }
 
-      // TLS 1.3 security verification
+      // Transport security verification
       if (isHttps) {
         tlsEl.textContent = "TLS 1.3 Verified";
-        tlsSubEl.textContent = "CloudFront viewer HTTPS enforced";
+        tlsSubEl.textContent = "HTTPS enforced on viewer connection";
       } else {
-        tlsEl.textContent = "TLS 1.3 Ready";
-        tlsSubEl.textContent = "HTTPS enforced on CloudFront edge";
+        tlsEl.textContent = "HTTP (Plan B S3)";
+        tlsSubEl.textContent = "S3 Website endpoint · CF TLS 1.3 ready";
       }
 
       renderTerminal([
