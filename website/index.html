@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CloudPulse — Edge Release &amp; Telemetry Control Plane</title>
+  <meta name="description" content="CloudPulse Edge Release & Telemetry Control Plane — Zero-Trust AWS S3 + CloudFront OAC edge delivery platform." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="config.js"></script>
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true"></div>
+
+  <!-- Top Environment Banner & Navigation -->
+  <header class="top-bar">
+    <div class="container top-bar-inner">
+      <a href="index.html" class="brand" aria-label="CloudPulse Edge Control Plane">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">CloudPulse</span>
+          <span class="brand-sub">Edge Release &amp; Telemetry</span>
+        </div>
+      </a>
+
+      <div class="top-bar-right">
+        <div id="env-status-pill" class="env-pill" role="status" aria-live="polite">
+          <span class="env-pill-dot" aria-hidden="true"></span>
+          <span id="env-pill-icon" class="env-pill-icon" aria-hidden="true"></span>
+          <span id="env-pill-text">LOCAL EDGE // SANDBOX</span>
+        </div>
+
+        <span id="version-pill" class="version-pill">v1.0.0</span>
+
+        <div class="env-switcher" role="group" aria-label="Preview environment theme">
+          <button type="button" class="env-switch-btn" data-env-preview="LOCAL">LOCAL</button>
+          <button type="button" class="env-switch-btn" data-env-preview="DEV">DEV</button>
+          <button type="button" class="env-switch-btn" data-env-preview="PROD">PROD</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero Header -->
+    <section class="glass-card hero" aria-labelledby="hero-heading">
+      <div class="hero-eyebrow">
+        <span>CloudFront Edge Distribution</span>
+        <span aria-hidden="true">/</span>
+        <span id="hero-config-source">window.APP_CONFIG</span>
+      </div>
+      <h1 id="hero-heading" class="hero-title">CloudPulse Edge Control Plane</h1>
+      <p class="hero-subtitle">
+        Zero-trust static edge delivery powered by private Amazon S3 origins, CloudFront Origin Access Control (OAC), keyless GitHub Actions OIDC pipelines, and multi-environment Terraform workspaces.
+      </p>
+
+      <div class="meta-grid" aria-label="Live deployment metadata">
+        <div class="meta-badge">
+          <span class="meta-label">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 6v6l4 2" />
+            </svg>
+            Environment
+          </span>
+          <span id="meta-env" class="meta-value accent-text">LOCAL</span>
+          <span id="meta-env-desc" class="meta-sub">Runtime config target</span>
+        </div>
+
+        <div class="meta-badge">
+          <span class="meta-label">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" />
+              <line x1="3" y1="12" x2="9" y2="12" />
+              <line x1="15" y1="12" x2="21" y2="12" />
+            </svg>
+            Git Commit SHA
+          </span>
+          <span id="meta-sha" class="meta-value">dev-local-001</span>
+          <span class="meta-sub">Immutable artifact ref</span>
+        </div>
+
+        <div class="meta-badge">
+          <span class="meta-label">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+              <line x1="16" y1="2" x2="16" y2="6" />
+              <line x1="8" y1="2" x2="8" y2="6" />
+              <line x1="3" y1="10" x2="21" y2="10" />
+            </svg>
+            Deployment Timestamp
+          </span>
+          <span id="meta-deployed-at" class="meta-value">2026-12-13 15:00 UTC</span>
+          <span id="meta-deployed-iso" class="meta-sub">2026-12-13T15:00:00Z</span>
+        </div>
+
+        <div class="meta-badge">
+          <span class="meta-label">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="2" y1="12" x2="22" y2="12" />
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+            </svg>
+            Edge Region
+          </span>
+          <span id="meta-region" class="meta-value">ap-south-1 / Global Edge</span>
+          <span class="meta-sub">Origin &amp; PoP mesh</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Architecture & Security Posture Cards -->
+    <section aria-labelledby="posture-heading">
+      <div class="section-header">
+        <div>
+          <h2 id="posture-heading" class="section-title">Architecture &amp; Security Posture</h2>
+          <p class="section-desc">Defense-in-depth infrastructure primitives enforced via Terraform IaC.</p>
+        </div>
+        <span class="section-tag">4/4 CONTROLS ACTIVE</span>
+      </div>
+
+      <div class="posture-grid">
+        <article class="glass-card posture-card">
+          <div class="posture-card-top">
+            <div class="posture-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
+            </div>
+            <span class="posture-status">ENFORCED</span>
+          </div>
+          <h3 class="posture-title">Zero-Trust Origin</h3>
+          <p class="posture-body">
+            S3 Private Bucket + CloudFront Origin Access Control (OAC) — Direct S3 access blocked.
+          </p>
+          <div class="posture-footer">
+            <span>S3 BPA + SigV4 OAC</span>
+            <span>Public: 0%</span>
+          </div>
+        </article>
+
+        <article class="glass-card posture-card">
+          <div class="posture-card-top">
+            <div class="posture-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4" />
+              </svg>
+            </div>
+            <span class="posture-status">KEYLESS</span>
+          </div>
+          <h3 class="posture-title">Keyless CI/CD</h3>
+          <p class="posture-body">
+            GitHub Actions OIDC Federation — Zero static IAM keys.
+          </p>
+          <div class="posture-footer">
+            <span>Short-Lived STS JWT</span>
+            <span>IAM Keys: 0</span>
+          </div>
+        </article>
+
+        <article class="glass-card posture-card">
+          <div class="posture-card-top">
+            <div class="posture-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="12 2 2 7 12 12 22 7 12 2" />
+                <polyline points="2 17 12 22 22 17" />
+                <polyline points="2 12 12 17 22 12" />
+              </svg>
+            </div>
+            <span class="posture-status">ISOLATED</span>
+          </div>
+          <h3 class="posture-title">Multi-Env Isolation</h3>
+          <p class="posture-body">
+            Terraform Workspaces (<code>dev</code> &amp; <code>prod</code>) with automated cache invalidation.
+          </p>
+          <div class="posture-footer">
+            <span>State Segregated</span>
+            <span>CF Invalidation</span>
+          </div>
+        </article>
+
+        <article class="glass-card posture-card">
+          <div class="posture-card-top">
+            <div class="posture-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                <path d="m9 12 2 2 4-4" />
+              </svg>
+            </div>
+            <span class="posture-status">MONITORED</span>
+          </div>
+          <h3 class="posture-title">Edge Observability</h3>
+          <p class="posture-body">
+            CloudWatch Alarms + SNS Alerting + Security Response Headers.
+          </p>
+          <div class="posture-footer">
+            <span>HSTS / CSP / XFO</span>
+            <span>SNS Alerts</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Interactive Edge Cache & Latency Simulator -->
+    <section class="glass-card simulator-card" aria-labelledby="simulator-heading">
+      <div class="simulator-top">
+        <div>
+          <h2 id="simulator-heading" class="section-title">Interactive Edge Cache &amp; Latency Simulator</h2>
+          <p class="section-desc">
+            Measures real browser <code>performance.now()</code> fetch latency against <code>config.js</code> and inspects edge transport telemetry.
+          </p>
+        </div>
+
+        <button id="run-probe-btn" type="button" class="btn-primary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="5 3 19 12 5 21 5 3" />
+          </svg>
+          <span>Run Edge Probe</span>
+        </button>
+      </div>
+
+      <div class="probe-metrics-grid">
+        <div class="probe-metric">
+          <div class="probe-metric-label">Measured Latency</div>
+          <div id="probe-latency" class="probe-metric-val">-- ms</div>
+          <div id="probe-latency-sub" class="probe-metric-sub">Awaiting probe execution</div>
+        </div>
+
+        <div class="probe-metric">
+          <div class="probe-metric-label">Edge Cache Status</div>
+          <div class="probe-metric-val">
+            <span id="probe-cache-chip" class="status-chip idle">STANDBY</span>
+          </div>
+          <div id="probe-cache-sub" class="probe-metric-sub">CloudFront X-Cache check</div>
+        </div>
+
+        <div class="probe-metric">
+          <div class="probe-metric-label">Transport Protocol</div>
+          <div id="probe-protocol" class="probe-metric-val">HTTP/3</div>
+          <div id="probe-protocol-sub" class="probe-metric-sub">QUIC / ALPN ready</div>
+        </div>
+
+        <div class="probe-metric">
+          <div class="probe-metric-label">TLS Security</div>
+          <div id="probe-tls" class="probe-metric-val">TLS 1.3</div>
+          <div id="probe-tls-sub" class="probe-metric-sub">Forward secrecy verified</div>
+        </div>
+      </div>
+
+      <div id="probe-terminal" class="probe-terminal" aria-live="polite">
+        <div class="terminal-line">
+          <span class="terminal-prompt">$</span>
+          <span>cloudpulse-probe --target ./config.js --inspect-headers</span>
+        </div>
+        <div class="terminal-line terminal-dim">
+          <span>Click "Run Edge Probe" to measure live fetch RTT and evaluate cache &amp; TLS telemetry.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Release Pipeline Visualizer -->
+    <section class="glass-card pipeline-card" aria-labelledby="pipeline-heading">
+      <div class="section-header">
+        <div>
+          <h2 id="pipeline-heading" class="section-title">Release Pipeline Visualizer</h2>
+          <p class="section-desc">Automated immutable deployment lifecycle from commit to global CloudFront edge PoPs.</p>
+        </div>
+        <span id="pipeline-ref-tag" class="section-tag">SHA: dev-local-001</span>
+      </div>
+
+      <div class="pipeline-track" role="list" aria-label="Deployment pipeline stages">
+        <div class="pipeline-stage" role="listitem">
+          <div class="stage-head">
+            <span class="stage-step">Stage 01</span>
+            <span class="stage-check" aria-label="Completed">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+            </span>
+          </div>
+          <div class="stage-name">Git Push</div>
+          <div class="stage-detail" id="stage-git-detail">Commit dev-local-001 pushed to target branch.</div>
+        </div>
+
+        <div class="pipeline-stage" role="listitem">
+          <div class="stage-head">
+            <span class="stage-step">Stage 02</span>
+            <span class="stage-check" aria-label="Completed">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+            </span>
+          </div>
+          <div class="stage-name">OIDC Auth</div>
+          <div class="stage-detail">GitHub JWT exchanged for scoped AWS STS role.</div>
+        </div>
+
+        <div class="pipeline-stage" role="listitem">
+          <div class="stage-head">
+            <span class="stage-step">Stage 03</span>
+            <span class="stage-check" aria-label="Completed">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+            </span>
+          </div>
+          <div class="stage-name">S3 Sync</div>
+          <div class="stage-detail">Static assets &amp; runtime config.js synced to private origin.</div>
+        </div>
+
+        <div class="pipeline-stage" role="listitem">
+          <div class="stage-head">
+            <span class="stage-step">Stage 04</span>
+            <span class="stage-check" aria-label="Completed">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+            </span>
+          </div>
+          <div class="stage-name">CF Invalidation</div>
+          <div class="stage-detail">Edge cache invalidated (/*) across CloudFront PoPs.</div>
+        </div>
+
+        <div class="pipeline-stage" role="listitem">
+          <div class="stage-head">
+            <span class="stage-step">Stage 05</span>
+            <span class="stage-check" aria-label="Completed">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+            </span>
+          </div>
+          <div class="stage-name">Edge Live</div>
+          <div class="stage-detail" id="stage-live-detail">Serving v1.0.0 from ap-south-1 / Global Edge.</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>CloudPulse — Edge Release &amp; Telemetry Control Plane</span>
+      <div class="footer-links">
+        <a href="config.js" target="_blank" rel="noopener">config.js</a>
+        <a href="404.html">Test 404 Edge Page</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
