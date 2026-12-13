@@ -1,4 +1,4 @@
-name: CloudPulse Multi-Env Edge CI/CD
+name: CloudPulse Multi-Env CI/CD
 
 on:
   push:
@@ -15,7 +15,7 @@ permissions:
   contents: read
 
 jobs:
-  deploy-edge:
+  deploy-site:
     name: Build & Deploy to ${{ github.ref_name == 'main' && 'PROD' || 'DEV' }}
     runs-on: ubuntu-latest
 
@@ -29,22 +29,20 @@ jobs:
           if [ "${{ github.ref_name }}" == "main" ]; then
             echo "ENV_NAME=PROD" >> $GITHUB_OUTPUT
             echo "BUCKET_NAME=${{ secrets.PROD_BUCKET_NAME }}" >> $GITHUB_OUTPUT
-            echo "DISTRIBUTION_ID=${{ secrets.PROD_DISTRIBUTION_ID }}" >> $GITHUB_OUTPUT
           else
             echo "ENV_NAME=DEV" >> $GITHUB_OUTPUT
             echo "BUCKET_NAME=${{ secrets.DEV_BUCKET_NAME }}" >> $GITHUB_OUTPUT
-            echo "DISTRIBUTION_ID=${{ secrets.DEV_DISTRIBUTION_ID }}" >> $GITHUB_OUTPUT
           fi
 
       - name: Inject Live Release Telemetry into config.js
         run: |
-          cat <<EOF> website/config.js
+          cat <<EOF > website/config.js
           window.APP_CONFIG = {
             environment: "${{ steps.env_vars.outputs.ENV_NAME }}",
             commitSha: "${{ github.sha }}",
             shortSha: "${{ github.event.head_commit.id }}".slice(0, 7),
             deployedAt: "$(date -u +"%Y-%m-%dT%H:%M:%SZ")",
-            region: "ap-south-1 / Global Edge",
+            region: "ap-south-1 (Mumbai)",
             version: "v1.0.${{ github.run_number }}"
           };
           EOF
@@ -56,7 +54,7 @@ jobs:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: ap-south-1
 
-      - name: Sync Static Assets to Private S3 Bucket
+      - name: Sync Static Assets to S3 Bucket
         run: |
           aws s3 sync ./website s3://${{ steps.env_vars.outputs.BUCKET_NAME }} \
             --delete \
@@ -74,16 +72,10 @@ jobs:
           aws s3 cp ./website/config.js s3://${{ steps.env_vars.outputs.BUCKET_NAME }}/config.js \
             --cache-control "no-cache, no-store, must-revalidate"
 
-      - name: Invalidate CloudFront Edge Cache
-        run: |
-          aws cloudfront create-invalidation \
-            --distribution-id ${{ steps.env_vars.outputs.DISTRIBUTION_ID }} \
-            --paths "/index.html" "/404.html" "/config.js"
-
       - name: Deployment Summary
         run: |
           echo "### 🚀 CloudPulse Deployment Complete!" >> $GITHUB_STEP_SUMMARY
           echo "- **Environment:** ${{ steps.env_vars.outputs.ENV_NAME }}" >> $GITHUB_STEP_SUMMARY
           echo "- **Commit SHA:** \`${{ github.sha }}\`" >> $GITHUB_STEP_SUMMARY
-          echo "- **S3 Origin:** \`${{ steps.env_vars.outputs.BUCKET_NAME }}\`" >> $GITHUB_STEP_SUMMARY
-          echo "- **CloudFront Distribution:** \`${{ steps.env_vars.outputs.DISTRIBUTION_ID }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "- **S3 Bucket:** \`${{ steps.env_vars.outputs.BUCKET_NAME }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "- **Live URL:** http://${{ steps.env_vars.outputs.BUCKET_NAME }}.s3-website.ap-south-1.amazonaws.com" >> $GITHUB_STEP_SUMMARY
