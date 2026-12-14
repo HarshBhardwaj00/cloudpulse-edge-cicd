@@ -33,7 +33,7 @@ resource "aws_s3_bucket_versioning" "site_versioning" {
   }
 }
 
-# Static Website Configuration (with custom 404.html)
+# Static web Configuration (with custom 404.html)
 resource "aws_s3_bucket_website_configuration" "site_website" {
   provider = aws.mumbai
   bucket   = aws_s3_bucket.site_bucket.id
