@@ -7,7 +7,7 @@ resource "random_id" "bucket_suffix" {
   byte_length = 4
 }
 
-# 1. S3 Bucket for Static Website Hosting (ap-south-1 Mumbai)
+# 1. S3 Bucket for static website hosting 
 resource "aws_s3_bucket" "site_bucket" {
   provider      = aws.mumbai
   bucket        = "${local.name_prefix}-${random_id.bucket_suffix.hex}"
