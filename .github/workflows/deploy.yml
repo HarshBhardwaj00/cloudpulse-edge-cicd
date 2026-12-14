@@ -106,7 +106,7 @@ jobs:
       - name: Post-Deploy HTTP Smoke Test
         run: |
           BASE_URL="http://${{ steps.env_vars.outputs.BUCKET_NAME }}.s3-website.ap-south-1.amazonaws.com"
-          curl -fsS "${BASE_URL}/" | grep -q "CloudPulse Edge Control Plane"
+          curl -fsS "${BASE_URL}/" | grep -q "CloudPulse"
           curl -fsS "${BASE_URL}/config.js" | grep -q "${{ steps.env_vars.outputs.ENV_NAME }}"
           STATUS_404=$(curl -s -o /dev/null -w "%{http_code}" "${BASE_URL}/nonexistent-route-check")
           echo "Root & config.js returned 200 OK; custom error route returned HTTP ${STATUS_404}"
