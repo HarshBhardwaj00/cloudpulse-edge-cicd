@@ -12,12 +12,12 @@ override.tf.json
 terraform.rc
 
 # AWS & Secrets
-.env
 *.pem
 *.key
 
 # OS & Editors
 .DS_Store
 Thumbs.db
-.vscode/
 .idea/
+config.bat
+node_modules
