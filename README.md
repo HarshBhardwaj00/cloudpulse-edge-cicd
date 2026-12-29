@@ -8,7 +8,7 @@
 **CloudPulse** is a production-grade, multi-environment static web delivery and release telemetry platform built on AWS (`ap-south-1`, Mumbai). It eliminates static IAM access keys by combining **GitHub OpenID Connect (OIDC)** federation, **Terraform Workspaces (`dev` & `prod`)**, **least-privilege S3 Static Website Hosting**, **cache-aware CI/CD asset syncing**, and **CloudWatch + SNS (`CloudPulse-Alerts`) observability**.
 
 > [!NOTE]
-> **Architectural Note (Plan B Active Deployment):** The repository's CloudFront + Origin Access Control (OAC) + Security Response Headers architecture is designed and ready to promote once account-level CloudFront access is cleared. Because this new AWS account is currently under a standard AWS CloudFront verification hold, CloudPulse is actively serving live `DEV` and `PROD` traffic via **Plan B — S3 Static Website Hosting in `ap-south-1`** with least-privilege `s3:GetObject` bucket policies, versioning, lifecycle rules, and CloudWatch 5xx alerting.
+> **Architectural Note (Plan B Active Deployment):** Because this new AWS account is currently under an AWS CloudFront verification restriction (`403 AccessDenied`), CloudPulse actively runs on **AWS S3 Static Website Hosting (`ap-south-1`)** with **S3 Versioning enabled**, a **public read-only `s3:GetObject` bucket policy**, lifecycle rules, and CloudWatch 5xx alerting. The Terraform IaC and GitHub Actions CI/CD pipelines remain modular so the architecture can perform a drop-in upgrade to CloudFront + Origin Access Control (OAC) once CloudFront access is cleared.
 
 ---
 
@@ -18,6 +18,8 @@
 | :--- | :--- | :--- | :--- | :--- |
 | **Development / Staging** | `dev` | `cloudpulse-edge-dev-838e4e2e` | [http://cloudpulse-edge-dev-838e4e2e.s3-website.ap-south-1.amazonaws.com](http://cloudpulse-edge-dev-838e4e2e.s3-website.ap-south-1.amazonaws.com) | Amber (`#F59E0B`) |
 | **Production** | `main` | `cloudpulse-edge-prod-38659e0d` | [http://cloudpulse-edge-prod-38659e0d.s3-website.ap-south-1.amazonaws.com](http://cloudpulse-edge-prod-38659e0d.s3-website.ap-south-1.amazonaws.com) | Emerald (`#10B981`) |
+
+> Note: These endpoints use **`http://`** (not `https://`) because AWS S3 Static Website Hosting serves HTTP only.
 
 ---
 
@@ -88,12 +90,21 @@ terraform apply -var="sns_topic_arn=<YOUR_CLOUDPULSE_ALERTS_SNS_ARN>"
 
 ## 🚀 Automated CI/CD Pipeline (`.github/workflows/deploy.yml`)
 
-1. **Path-Filtered Triggers:** Executes on pushes to `dev` or `main` affecting `website/**` or `.github/workflows/deploy.yml` (plus manual `workflow_dispatch`).
-2. **Dynamic Telemetry Injection:** Generates `website/config.js` at build time with the active environment (`DEV`/`PROD`), full Git Commit SHA, short SHA, UTC deployment timestamp, region (`ap-south-1 (Mumbai)`), and build run number.
-3. **Cache-Aware S3 Sync:**
+1. **Zero Static AWS Keys (OIDC Federation):** Authenticates via GitHub Actions OIDC (`id-token: write`) assuming IAM role `GitHubActions-CloudPulse-Role` in `ap-south-1`.
+2. **Multi-Environment Deploy & Path Filters:** Automatically deploys to `DEV` (on `dev` branch) and `PROD` (on `main` branch) for changes under `website/**`, `terraform/**`, or `.github/workflows/deploy.yml` (plus manual `workflow_dispatch`).
+3. **Dynamic Telemetry Injection:** Generates `website/config.js` at build time with the active environment (`DEV`/`PROD`), full Git Commit SHA, short SHA, UTC deployment timestamp, region (`ap-south-1 (Mumbai)`), and build run number.
+4. **Cache-Aware S3 Sync:**
    * Static assets (`styles.css`, `app.js`, etc.) are synced with `Cache-Control: public, max-age=31536000, immutable`.
    * Entry & runtime config files (`index.html`, `404.html`, `config.js`) are uploaded with `Cache-Control: no-cache, no-store, must-revalidate` so new releases reflect immediately.
-4. **Deployment Summary:** Publishes environment metadata, bucket name, and the live S3 website URL directly to `$GITHUB_STEP_SUMMARY`.
+5. **Post-Deploy Smoke Test & Auto-Rollback:** Captures previous `index.html` and `config.js` S3 `VersionId`s before syncing, verifies HTTP `200` and the deployed commit SHA on `config.js` after a 5-second wait, and automatically restores previous S3 object versions (`if: failure()`) if the smoke test fails.
+6. **Deployment Summary:** Publishes environment metadata, bucket name, rollback details (if triggered), and the live S3 website URL directly to `$GITHUB_STEP_SUMMARY`.
+
+### 🔒 DevSecOps Gates & Manual Rollback
+* **Security & IaC Compliance (`.github/workflows/security.yml`):** Runs on every `push` and `pull_request` to `dev` and `main` with three automated gates:
+  * **Terraform Lint & Validation:** `terraform fmt -check -recursive`, `terraform init -backend=false`, and `terraform validate`.
+  * **IaC Security Scanning:** `tfsec` (`aquasecurity/tfsec-action@v1.0.3`, `soft_fail: true`) scanning `terraform/`.
+  * **Secret Scanning:** `gitleaks` (`gitleaks/gitleaks-action@v2`, full history `fetch-depth: 0`) confirming no leaked keys or `.env` files.
+* **Manual Rollback (`.github/workflows/rollback.yml` — *CloudPulse Manual S3 Rollback*):** One-click `workflow_dispatch` workflow targeting `DEV` or `PROD` for any `object_key` (default `index.html`), restoring either a chosen `version_id` or automatically selecting the second-most-recent S3 version, followed by an HTTP `200` verification and job summary.
 
 ---
 
