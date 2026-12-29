@@ -21,6 +21,12 @@
 
 > Note: These endpoints use **`http://`** (not `https://`) because AWS S3 Static Website Hosting serves HTTP only.
 
+**HTTPS S3 REST Endpoints (Mobile-Friendly):**
+- **DEV (HTTPS):** [https://cloudpulse-edge-dev-838e4e2e.s3.ap-south-1.amazonaws.com/index.html](https://cloudpulse-edge-dev-838e4e2e.s3.ap-south-1.amazonaws.com/index.html)
+- **PROD (HTTPS):** [https://cloudpulse-edge-prod-38659e0d.s3.ap-south-1.amazonaws.com/index.html](https://cloudpulse-edge-prod-38659e0d.s3.ap-south-1.amazonaws.com/index.html)
+
+> Note: S3 REST HTTPS URLs require `/index.html` and do not serve the custom `404.html` error page (use the `http://` S3 website URLs above for full static website routing).
+
 ---
 
 ## 🏗️ System Architecture (Active Plan B)
