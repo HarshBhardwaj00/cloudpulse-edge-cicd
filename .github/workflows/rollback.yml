@@ -1,0 +1,170 @@
+name: CloudPulse Manual S3 Rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target environment to roll back'
+        type: choice
+        required: true
+        default: DEV
+        options:
+          - DEV
+          - PROD
+      object_key:
+        description: 'S3 object key to roll back (e.g., index.html, config.js)'
+        type: string
+        required: true
+        default: index.html
+      version_id:
+        description: 'Specific S3 VersionId to restore (leave blank for second-most-recent version)'
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  id-token: write   # Required for GitHub OIDC Authentication
+  contents: read
+
+jobs:
+  rollback-object:
+    name: Rollback ${{ inputs.object_key }} in ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Resolve Target Bucket
+        id: target
+        env:
+          ENVIRONMENT: ${{ inputs.environment }}
+          DEV_BUCKET: ${{ secrets.DEV_BUCKET_NAME }}
+          PROD_BUCKET: ${{ secrets.PROD_BUCKET_NAME }}
+        run: |
+          if [ "$ENVIRONMENT" = "PROD" ]; then
+            BUCKET_NAME="$PROD_BUCKET"
+          else
+            BUCKET_NAME="$DEV_BUCKET"
+          fi
+
+          if [ -z "$BUCKET_NAME" ]; then
+            echo "::error::Target bucket secret for environment '${ENVIRONMENT}' is empty."
+            exit 1
+          fi
+
+          echo "BUCKET_NAME=${BUCKET_NAME}" >> "$GITHUB_OUTPUT"
+          echo "Resolved target bucket for ${ENVIRONMENT}: ${BUCKET_NAME}"
+
+      - name: Configure AWS Credentials via OIDC (Zero Static Keys)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ap-south-1
+
+      - name: Restore Selected S3 Object Version
+        id: rollback
+        env:
+          BUCKET_NAME: ${{ steps.target.outputs.BUCKET_NAME }}
+          OBJECT_KEY_RAW: ${{ inputs.object_key }}
+          INPUT_VERSION_ID: ${{ inputs.version_id }}
+        run: |
+          OBJECT_KEY="${OBJECT_KEY_RAW#/}"
+          if [ -z "$OBJECT_KEY" ]; then
+            echo "::error::object_key must not be empty."
+            exit 1
+          fi
+
+          TARGET_VERSION_ID=$(printf '%s' "$INPUT_VERSION_ID" | tr -d '[:space:]')
+          SELECTION_MODE="explicit input"
+
+          if [ -z "$TARGET_VERSION_ID" ]; then
+            SELECTION_MODE="auto (second-most-recent version)"
+            TARGET_VERSION_ID=$(aws s3api list-object-versions \
+              --bucket "$BUCKET_NAME" \
+              --prefix "$OBJECT_KEY" \
+              --output json | jq -r --arg key "$OBJECT_KEY" '
+                [.Versions[]? | select(.Key == $key)]
+                | sort_by(.LastModified) | reverse
+                | .[1].VersionId // empty
+              ')
+          fi
+
+          if [ -z "$TARGET_VERSION_ID" ] || [ "$TARGET_VERSION_ID" = "None" ] || [ "$TARGET_VERSION_ID" = "null" ]; then
+            echo "::error::Unable to resolve a valid previous VersionId for s3://${BUCKET_NAME}/${OBJECT_KEY} (mode: ${SELECTION_MODE})."
+            exit 1
+          fi
+
+          CONTENT_TYPE=$(aws s3api head-object \
+            --bucket "$BUCKET_NAME" \
+            --key "$OBJECT_KEY" \
+            --version-id "$TARGET_VERSION_ID" \
+            --query 'ContentType' \
+            --output text)
+
+          if [ -z "$CONTENT_TYPE" ] || [ "$CONTENT_TYPE" = "None" ]; then
+            case "$OBJECT_KEY" in
+              *.html) CONTENT_TYPE="text/html; charset=utf-8" ;;
+              *.js)   CONTENT_TYPE="application/javascript; charset=utf-8" ;;
+              *.css)  CONTENT_TYPE="text/css; charset=utf-8" ;;
+              *.json) CONTENT_TYPE="application/json; charset=utf-8" ;;
+              *)      CONTENT_TYPE="application/octet-stream" ;;
+            esac
+          fi
+
+          echo "Restoring s3://${BUCKET_NAME}/${OBJECT_KEY} from VersionId ${TARGET_VERSION_ID} (${SELECTION_MODE}, Content-Type: ${CONTENT_TYPE})..."
+
+          NEW_VERSION_ID=$(aws s3api copy-object \
+            --bucket "$BUCKET_NAME" \
+            --key "$OBJECT_KEY" \
+            --copy-source "${BUCKET_NAME}/${OBJECT_KEY}?versionId=${TARGET_VERSION_ID}" \
+            --metadata-directive REPLACE \
+            --content-type "$CONTENT_TYPE" \
+            --cache-control "no-cache, no-store, must-revalidate" \
+            --query 'VersionId' \
+            --output text)
+
+          echo "object_key=${OBJECT_KEY}" >> "$GITHUB_OUTPUT"
+          echo "source_version_id=${TARGET_VERSION_ID}" >> "$GITHUB_OUTPUT"
+          echo "new_version_id=${NEW_VERSION_ID}" >> "$GITHUB_OUTPUT"
+          echo "selection_mode=${SELECTION_MODE}" >> "$GITHUB_OUTPUT"
+          echo "Restored successfully. Source VersionId: ${TARGET_VERSION_ID}, New VersionId: ${NEW_VERSION_ID}"
+
+      - name: Verify Live S3 Website Endpoint (HTTP 200)
+        id: verify
+        env:
+          BUCKET_NAME: ${{ steps.target.outputs.BUCKET_NAME }}
+          OBJECT_KEY: ${{ steps.rollback.outputs.object_key }}
+        run: |
+          TARGET_URL="http://${BUCKET_NAME}.s3-website.ap-south-1.amazonaws.com/${OBJECT_KEY}"
+          echo "Waiting 2 seconds for consistency, then checking ${TARGET_URL}..."
+          sleep 2
+
+          HTTP_STATUS=$(curl -sS -o /dev/null -w "%{http_code}" "$TARGET_URL")
+          if [ "$HTTP_STATUS" != "200" ]; then
+            echo "::error::Post-rollback check failed: ${TARGET_URL} returned HTTP ${HTTP_STATUS} (expected 200)."
+            exit 1
+          fi
+
+          echo "target_url=${TARGET_URL}" >> "$GITHUB_OUTPUT"
+          echo "http_status=${HTTP_STATUS}" >> "$GITHUB_OUTPUT"
+          echo "Verification passed: ${TARGET_URL} returned HTTP ${HTTP_STATUS}."
+
+      - name: Rollback Summary
+        env:
+          ENVIRONMENT: ${{ inputs.environment }}
+          BUCKET_NAME: ${{ steps.target.outputs.BUCKET_NAME }}
+          OBJECT_KEY: ${{ steps.rollback.outputs.object_key }}
+          SOURCE_VERSION_ID: ${{ steps.rollback.outputs.source_version_id }}
+          NEW_VERSION_ID: ${{ steps.rollback.outputs.new_version_id }}
+          SELECTION_MODE: ${{ steps.rollback.outputs.selection_mode }}
+          TARGET_URL: ${{ steps.verify.outputs.target_url }}
+          HTTP_STATUS: ${{ steps.verify.outputs.http_status }}
+        run: |
+          {
+            echo "### ↩️ CloudPulse Manual S3 Rollback Complete"
+            echo "- **Environment:** ${ENVIRONMENT}"
+            echo "- **S3 Bucket:** \`${BUCKET_NAME}\`"
+            echo "- **Object Key:** \`${OBJECT_KEY}\`"
+            echo "- **Selection Mode:** ${SELECTION_MODE}"
+            echo "- **Restored From VersionId:** \`${SOURCE_VERSION_ID}\`"
+            echo "- **New Current VersionId:** \`${NEW_VERSION_ID}\`"
+            echo "- **Verified URL:** ${TARGET_URL} (HTTP ${HTTP_STATUS})"
+          } >> "$GITHUB_STEP_SUMMARY"
