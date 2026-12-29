@@ -8,7 +8,12 @@ output "s3_bucket_name" {
   value       = aws_s3_bucket.site_bucket.id
 }
 
-output "live_website_url" {
-  description = "Live S3 Static Website Endpoint URL"
-  value       = "http://${aws_s3_bucket_website_configuration.site_website.website_endpoint}"
+output "cloudfront_distribution_id" {
+  description = "CloudFront Distribution ID for cache invalidation"
+  value       = aws_cloudfront_distribution.site_cdn.id
+}
+
+output "live_https_url" {
+  description = "Live CloudFront HTTPS Distribution URL"
+  value       = "https://${aws_cloudfront_distribution.site_cdn.domain_name}"
 }
